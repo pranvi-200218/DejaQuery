@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Flame,
@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   X,
   Check,
+  Calendar,
+  Tag,
 } from 'lucide-react';
 import { api } from '../api.js';
 
@@ -20,6 +22,7 @@ function getBlockColor(count, status) {
 }
 
 export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
+  const [filter, setFilter] = useState('all');
   const [editingCluster, setEditingCluster] = useState(null);
   const [title, setTitle] = useState('');
   const [bodyMd, setBodyMd] = useState('');
@@ -27,9 +30,23 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
   const [collectingId, setCollectingId] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  const sheetByCluster = new Map(
-    sheets.filter((s) => s.clusterClientId).map((s) => [s.clusterClientId, s])
+  const sheetByCluster = useMemo(
+    () =>
+      new Map(
+        sheets.filter((s) => s.clusterClientId).map((s) => [s.clusterClientId, s])
+      ),
+    [sheets]
   );
+
+  const filteredClusters = useMemo(() => {
+    if (filter === 'all') return clusters;
+    if (filter === 'muted') {
+      return clusters.filter(
+        (c) => c.status === 'snoozed' || c.status === 'ignored'
+      );
+    }
+    return clusters.filter((c) => c.status === filter);
+  }, [clusters, filter]);
 
   function openEditor(cluster) {
     const existing = sheetByCluster.get(cluster.clientId);
@@ -83,18 +100,46 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Flame className="w-5 h-5 text-[#3B5249]" />
-            <h2 className="text-2xl font-bold text-[#1E2C26]">Top Repeats</h2>
+            <h2 className="text-xl font-bold text-[#1E2C26]">Top Repeats</h2>
           </div>
-          <p className="text-sm text-[#566860] mt-0.5">
+          <p className="text-xs text-[#566860] mt-0.5">
             Repeated searches stack up as memory blocks. Write a cheat-sheet to garbage-collect them.
           </p>
         </div>
-        <div className="flex items-center gap-3 text-xs font-mono text-[#566860]">
+
+        {/* Rectangular Filter Tabs */}
+        <div className="inline-flex bg-[#E8EEE4] p-1 rounded-lg border border-[#D4DDD0]">
+          {[
+            { id: 'all', label: 'All' },
+            { id: 'tracking', label: 'Tracking' },
+            { id: 'sheeted', label: 'Sheeted' },
+            { id: 'muted', label: 'Muted' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
+                filter === tab.id
+                  ? 'bg-[#FAFBF8] text-[#1E2C26] shadow-xs'
+                  : 'text-[#566860] hover:text-[#1E2C26]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono text-[#566860] bg-[#FAFBF8] border border-[#DCE3D8] rounded-lg px-3.5 py-2">
+        <span>Memory block heat:</span>
+        <div className="flex items-center gap-4">
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-[2px] bg-[#8DA898] inline-block" /> 1–2
           </span>
@@ -110,19 +155,22 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
         </div>
       </div>
 
-      {clusters.length === 0 ? (
+      {filteredClusters.length === 0 ? (
         <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-10 text-center text-sm text-[#566860]">
-          No repeated developer searches synced yet. Search with the extension to start tracking.
+          No topic clusters in this view yet.
         </div>
       ) : (
         <div className="space-y-3">
           <AnimatePresence>
-            {clusters.map((cluster) => {
+            {filteredClusters.map((cluster) => {
               const hasSheet =
                 sheetByCluster.has(cluster.clientId) ||
                 cluster.status === 'sheeted';
               const isCollecting = collectingId === cluster.clientId;
               const blockCount = Math.min(cluster.count, 16);
+              const lastDate = cluster.lastSeen
+                ? new Date(cluster.lastSeen).toLocaleDateString()
+                : 'Today';
 
               return (
                 <motion.div
@@ -135,9 +183,9 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                       : { opacity: 1, scale: 1, filter: 'blur(0px)' }
                   }
                   transition={{ duration: 0.35 }}
-                  className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#52796F] transition"
+                  className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-[#52796F] transition"
                 >
-                  <div className="space-y-2 flex-1 min-w-0">
+                  <div className="space-y-2.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2.5 flex-wrap">
                       <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#E8EEE4] border border-[#D4DDD0] text-[#2D4039]">
                         {cluster.count}×
@@ -149,11 +197,12 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                       >
                         {cluster.canonical}
                       </button>
-                      <span className="font-mono text-[11px] uppercase px-2 py-0.5 rounded bg-[#F4F6F0] border border-[#DCE3D8] text-[#566860]">
+                      <span className="font-mono text-[10.5px] uppercase px-2 py-0.5 rounded bg-[#F4F6F0] border border-[#DCE3D8] text-[#566860]">
                         {cluster.status}
                       </span>
                     </div>
 
+                    {/* Memory blocks */}
                     <div
                       className="flex items-center gap-1 flex-wrap"
                       aria-label={`${cluster.count} repeats`}
@@ -179,6 +228,21 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                           garbage collected
                         </span>
                       )}
+                    </div>
+
+                    {/* Metadata & tokens */}
+                    <div className="flex items-center gap-3 flex-wrap text-[11px] text-[#566860]">
+                      <span className="inline-flex items-center gap-1 font-mono">
+                        <Calendar className="w-3 h-3" />
+                        Last: {lastDate}
+                      </span>
+                      {Array.isArray(cluster.tokens) &&
+                        cluster.tokens.length > 0 && (
+                          <span className="inline-flex items-center gap-1 font-mono">
+                            <Tag className="w-3 h-3" />
+                            {cluster.tokens.slice(0, 4).join(' · ')}
+                          </span>
+                        )}
                     </div>
                   </div>
 
