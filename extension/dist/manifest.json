@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "DejaQuery",
+  "version": "0.1.0",
+  "description": "Notices repeated developer searches, nudges you to write a personal cheat-sheet, and recalls it above search results.",
+  "incognito": "not_allowed",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://www.google.com/search*",
+    "https://www.bing.com/search*",
+    "https://duckduckgo.com/*",
+    "https://stackoverflow.com/search*"
+  ],
+  "background": {
+    "service_worker": "service-worker-loader.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "assets/contentScript.js-loader-CJWCjXy9.js"
+      ],
+      "matches": [
+        "https://www.google.com/search*",
+        "https://www.bing.com/search*",
+        "https://duckduckgo.com/*",
+        "https://stackoverflow.com/search*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "DejaQuery"
+  },
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "https://duckduckgo.com/*",
+        "https://stackoverflow.com/*",
+        "https://www.bing.com/*",
+        "https://www.google.com/*"
+      ],
+      "resources": [
+        "assets/queryUtils-uDm5cv6h.js",
+        "assets/contentScript.js-DNzr-8aZ.js"
+      ],
+      "use_dynamic_url": false
+    }
+  ]
+}

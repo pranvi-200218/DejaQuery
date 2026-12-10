@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "DejaQuery",
+  "version": "0.1.0",
+  "description": "Notices repeated developer searches, nudges you to write a personal cheat-sheet, and recalls it above search results.",
+  "incognito": "not_allowed",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://www.google.com/search*",
+    "https://www.bing.com/search*",
+    "https://duckduckgo.com/*",
+    "https://stackoverflow.com/search*"
+  ],
+  "background": {
+    "service_worker": "src/background/serviceWorker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.google.com/search*",
+        "https://www.bing.com/search*",
+        "https://duckduckgo.com/*",
+        "https://stackoverflow.com/search*"
+      ],
+      "js": ["src/content/contentScript.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "DejaQuery"
+  }
+}
