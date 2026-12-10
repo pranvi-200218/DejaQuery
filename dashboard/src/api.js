@@ -20,10 +20,17 @@ async function request(path, options = {}) {
     ...options.headers,
   };
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      `Cannot reach backend server at ${API_BASE}. Make sure the server is running.`
+    );
+  }
 
   if (res.status === 401) {
     setStoredToken(null);
