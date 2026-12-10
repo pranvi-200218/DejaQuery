@@ -1,1 +1,1 @@
-import './assets/serviceWorker.js-CdflypB6.js';
+import './assets/serviceWorker.js-CprJm-vl.js';

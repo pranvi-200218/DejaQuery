@@ -11,11 +11,27 @@ import meRoutes from './routes/me.js';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
+
+  const allowedOrigins = process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
+    : null;
 
   app.use(helmet());
   app.use(
     cors({
-      origin: process.env.CORS_ORIGIN || true,
+      origin: (origin, callback) => {
+        if (
+          !origin ||
+          !allowedOrigins ||
+          allowedOrigins.includes(origin) ||
+          origin.startsWith('chrome-extension://') ||
+          origin.startsWith('edge-extension://')
+        ) {
+          return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+      },
       credentials: true,
     })
   );
