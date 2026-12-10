@@ -14,23 +14,26 @@ export function createApp() {
   app.set('trust proxy', 1);
 
   const allowedOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
+    ? process.env.CORS_ORIGIN.split(',').map((s) =>
+        s.trim().replace(/\/$/, '')
+      )
     : null;
 
   app.use(helmet());
   app.use(
     cors({
       origin: (origin, callback) => {
+        const normalized = origin ? origin.replace(/\/$/, '') : '';
         if (
           !origin ||
           !allowedOrigins ||
-          allowedOrigins.includes(origin) ||
+          allowedOrigins.includes(normalized) ||
           origin.startsWith('chrome-extension://') ||
           origin.startsWith('edge-extension://')
         ) {
           return callback(null, true);
         }
-        return callback(new Error('Not allowed by CORS'));
+        return callback(null, false);
       },
       credentials: true,
     })
