@@ -30,7 +30,7 @@ function renderAuthSection(state) {
       if (res?.tokenExpired) {
         statusMsgEl.textContent = 'Please log in again.';
       } else if (res?.offline) {
-        statusMsgEl.textContent = 'Offline — changes queued locally.';
+        statusMsgEl.textContent = 'Offline: changes queued locally.';
       } else if (res?.ok) {
         statusMsgEl.textContent = 'Synced successfully.';
       } else {
