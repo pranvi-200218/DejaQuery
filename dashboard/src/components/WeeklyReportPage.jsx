@@ -7,6 +7,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
+import { BarChart3, FileCheck2, ShieldCheck, TrendingUp } from 'lucide-react';
 
 export default function WeeklyReportPage({ stats }) {
   const perDay = stats?.repeatSearchesPerDay || [];
@@ -15,7 +16,10 @@ export default function WeeklyReportPage({ stats }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-[#1E2C26]">Weekly Report</h2>
+        <div className="flex items-center gap-2">
+          <BarChart3 className="w-5 h-5 text-[#3B5249]" />
+          <h2 className="text-2xl font-bold text-[#1E2C26]">Weekly Report</h2>
+        </div>
         <p className="text-sm text-[#566860] mt-0.5">
           How many repeat searches you caught and turned into permanent memory.
         </p>
@@ -23,26 +27,29 @@ export default function WeeklyReportPage({ stats }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-5">
-          <div className="text-xs font-mono uppercase text-[#566860]">
-            Cheat-Sheets Created
+          <div className="flex items-center justify-between text-xs font-mono uppercase text-[#566860]">
+            <span>Cheat-Sheets Created</span>
+            <FileCheck2 className="w-4 h-4 text-[#3B5249]" />
           </div>
-          <div className="text-3xl font-bold text-[#3B5249] mt-1">
+          <div className="text-3xl font-bold text-[#3B5249] mt-2">
             {stats?.sheetsCreated ?? 0}
           </div>
         </div>
         <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-5">
-          <div className="text-xs font-mono uppercase text-[#566860]">
-            Repeats Prevented
+          <div className="flex items-center justify-between text-xs font-mono uppercase text-[#566860]">
+            <span>Repeats Prevented</span>
+            <ShieldCheck className="w-4 h-4 text-[#52796F]" />
           </div>
-          <div className="text-3xl font-bold text-[#52796F] mt-1">
+          <div className="text-3xl font-bold text-[#52796F] mt-2">
             {stats?.repeatsPrevented ?? 0}
           </div>
         </div>
         <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-5">
-          <div className="text-xs font-mono uppercase text-[#566860]">
-            7-Day Topic Hits
+          <div className="flex items-center justify-between text-xs font-mono uppercase text-[#566860]">
+            <span>7-Day Topic Hits</span>
+            <TrendingUp className="w-4 h-4 text-[#1E2C26]" />
           </div>
-          <div className="text-3xl font-bold text-[#1E2C26] mt-1">
+          <div className="text-3xl font-bold text-[#1E2C26] mt-2">
             {perDay.reduce((sum, d) => sum + d.count, 0)}
           </div>
         </div>

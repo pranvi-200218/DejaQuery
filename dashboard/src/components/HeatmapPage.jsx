@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { CalendarDays } from 'lucide-react';
 
 function getCellColor(count) {
   if (!count) return 'bg-[#E8EEE4]';
@@ -17,7 +18,6 @@ export default function HeatmapPage({ stats }) {
     return map;
   }, [stats]);
 
-  // Build 16 weeks (112 days) ending today
   const weeks = useMemo(() => {
     const totalDays = 112;
     const today = new Date();
@@ -42,7 +42,12 @@ export default function HeatmapPage({ stats }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-[#1E2C26]">Repeat Search Heatmap</h2>
+        <div className="flex items-center gap-2">
+          <CalendarDays className="w-5 h-5 text-[#3B5249]" />
+          <h2 className="text-2xl font-bold text-[#1E2C26]">
+            Repeat Search Heatmap
+          </h2>
+        </div>
         <p className="text-sm text-[#566860] mt-0.5">
           Last 16 weeks of developer repeat-search activity ({totalHits} topic-day hits).
         </p>

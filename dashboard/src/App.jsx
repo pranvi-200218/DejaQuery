@@ -1,4 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  Flame,
+  BookOpen,
+  CalendarDays,
+  BarChart3,
+  Settings,
+  LogOut,
+  Terminal,
+  AlertCircle,
+} from 'lucide-react';
 import { api, getStoredToken, setStoredToken } from './api.js';
 import AuthPage from './components/AuthPage.jsx';
 import TopRepeatsPage from './components/TopRepeatsPage.jsx';
@@ -8,11 +18,11 @@ import WeeklyReportPage from './components/WeeklyReportPage.jsx';
 import SettingsPage from './components/SettingsPage.jsx';
 
 const TABS = [
-  { id: 'repeats', label: 'Top Repeats' },
-  { id: 'library', label: 'Library' },
-  { id: 'heatmap', label: 'Heatmap' },
-  { id: 'weekly', label: 'Weekly Report' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'repeats', label: 'Top Repeats', icon: Flame },
+  { id: 'library', label: 'Library', icon: BookOpen },
+  { id: 'heatmap', label: 'Heatmap', icon: CalendarDays },
+  { id: 'weekly', label: 'Weekly Report', icon: BarChart3 },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export default function App() {
@@ -85,38 +95,45 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F4F6F0] text-[#1E2C26]">
-      <header className="border-b border-[#CCD6C8] bg-[#FAFBF8]/90 backdrop-blur-xs sticky top-0 z-30">
+      <header className="border-b border-[#CCD6C8] bg-[#FAFBF8]/95 backdrop-blur-xs sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-sm font-bold px-2.5 py-1 rounded-lg bg-[#3B5249] text-[#F4F6F0]">
-              DejaQuery
-            </span>
-            <span className="text-xs text-[#566860] hidden sm:inline">
+            <div className="inline-flex items-center gap-2 font-mono text-sm font-bold px-2.5 py-1 rounded-md bg-[#3B5249] text-[#F4F6F0]">
+              <Terminal className="w-4 h-4" />
+              <span>DejaQuery</span>
+            </div>
+            <span className="text-xs text-[#566860] hidden md:inline font-mono">
               {user.email}
             </span>
           </div>
 
-          <nav className="flex items-center gap-1.5 flex-wrap">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  activeTab === tab.id
-                    ? 'bg-[#3B5249] text-[#F4F6F0]'
-                    : 'text-[#2A3B34] hover:bg-[#E8EEE4]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <nav className="flex items-center gap-1 flex-wrap">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+                    isActive
+                      ? 'bg-[#3B5249] text-[#F4F6F0]'
+                      : 'text-[#2A3B34] hover:bg-[#E8EEE4]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
             <button
               type="button"
               onClick={handleLogout}
-              className="ml-2 px-3 py-1.5 rounded-lg text-xs font-medium text-[#566860] hover:bg-[#F3E2E0] hover:text-[#8B2E24] cursor-pointer"
+              className="ml-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-[#566860] hover:bg-[#F3E2E0] hover:text-[#8B2E24] transition cursor-pointer"
             >
-              Log out
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Log out</span>
             </button>
           </nav>
         </div>
@@ -124,8 +141,9 @@ export default function App() {
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         {error && (
-          <div className="mb-6 px-4 py-3 rounded-xl bg-[#F3E2E0] border border-[#E0B4AF] text-xs font-medium text-[#8B2E24]">
-            {error}
+          <div className="mb-6 flex items-center gap-2 px-4 py-3 rounded-xl bg-[#F3E2E0] border border-[#E0B4AF] text-xs font-medium text-[#8B2E24]">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 

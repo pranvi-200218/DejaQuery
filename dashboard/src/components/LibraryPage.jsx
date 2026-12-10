@@ -1,6 +1,16 @@
 import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { motion } from 'framer-motion';
+import {
+  BookOpen,
+  Search,
+  Copy,
+  Check,
+  Pencil,
+  Trash2,
+  Hash,
+  X,
+} from 'lucide-react';
 import { api } from '../api.js';
 
 export default function LibraryPage({ sheets, onRefresh }) {
@@ -61,33 +71,40 @@ export default function LibraryPage({ sheets, onRefresh }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-[#1E2C26]">Cheat-Sheet Library</h2>
+        <div className="flex items-center gap-2">
+          <BookOpen className="w-5 h-5 text-[#3B5249]" />
+          <h2 className="text-2xl font-bold text-[#1E2C26]">Cheat-Sheet Library</h2>
+        </div>
         <p className="text-sm text-[#566860] mt-0.5">
           Your manually authored answers, searchable and ready to copy.
         </p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search titles, snippets, or tags..."
-          className="flex-1 px-3.5 py-2 rounded-lg border border-[#CCD6C8] bg-[#FAFBF8] text-sm focus:outline-none focus:ring-2 focus:ring-[#52796F]"
-        />
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-[#6A8575] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search titles, snippets, or tags..."
+            className="w-full pl-9 pr-3.5 py-2 rounded-lg border border-[#CCD6C8] bg-[#FAFBF8] text-sm focus:outline-none focus:ring-2 focus:ring-[#52796F]"
+          />
+        </div>
         <div className="flex gap-1.5 flex-wrap">
           {allTags.map((tag) => (
             <button
               key={tag}
               type="button"
               onClick={() => setSelectedTag(tag)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono cursor-pointer transition ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-mono cursor-pointer transition ${
                 selectedTag === tag
                   ? 'bg-[#3B5249] text-[#F4F6F0]'
                   : 'bg-[#E8EEE4] text-[#2A3B34] hover:bg-[#D7E2D2]'
               }`}
             >
-              {tag === 'all' ? 'All tags' : `#${tag}`}
+              {tag !== 'all' && <Hash className="w-3 h-3" />}
+              <span>{tag === 'all' ? 'All tags' : tag}</span>
             </button>
           ))}
         </div>
@@ -115,9 +132,19 @@ export default function LibraryPage({ sheets, onRefresh }) {
                   <button
                     type="button"
                     onClick={() => handleCopy(sheet)}
-                    className="px-2.5 py-1 rounded-md bg-[#E8EEE4] hover:bg-[#D7E2D2] text-[#2A3B34] text-xs font-semibold shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E8EEE4] hover:bg-[#D7E2D2] text-[#2A3B34] text-xs font-semibold shrink-0 cursor-pointer"
                   >
-                    {copiedId === sheet._id ? 'Copied!' : 'Copy'}
+                    {copiedId === sheet._id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[#3B5249]" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
                   </button>
                 </div>
 
@@ -131,13 +158,14 @@ export default function LibraryPage({ sheets, onRefresh }) {
                   {(sheet.tags || []).map((t) => (
                     <span
                       key={t}
-                      className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#E8EEE4] text-[#3B5249]"
+                      className="inline-flex items-center gap-0.5 font-mono text-[11px] px-2 py-0.5 rounded bg-[#E8EEE4] text-[#3B5249]"
                     >
-                      #{t}
+                      <Hash className="w-2.5 h-2.5" />
+                      {t}
                     </span>
                   ))}
                 </div>
-                <div className="flex gap-2 text-xs">
+                <div className="flex gap-3 text-xs">
                   <button
                     type="button"
                     onClick={() =>
@@ -146,16 +174,18 @@ export default function LibraryPage({ sheets, onRefresh }) {
                         tagsText: (sheet.tags || []).join(', '),
                       })
                     }
-                    className="text-[#3B5249] hover:underline font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[#3B5249] hover:underline font-medium cursor-pointer"
                   >
-                    Edit
+                    <Pencil className="w-3 h-3" />
+                    <span>Edit</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(sheet)}
-                    className="text-[#8B2E24] hover:underline font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[#8B2E24] hover:underline font-medium cursor-pointer"
                   >
-                    Delete
+                    <Trash2 className="w-3 h-3" />
+                    <span>Delete</span>
                   </button>
                 </div>
               </div>
@@ -170,7 +200,17 @@ export default function LibraryPage({ sheets, onRefresh }) {
             onSubmit={handleUpdate}
             className="w-full max-w-lg bg-[#FAFBF8] border border-[#CCD6C8] rounded-2xl p-6 shadow-xl space-y-4"
           >
-            <h3 className="text-lg font-bold text-[#1E2C26]">Edit Cheat-Sheet</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-[#1E2C26]">Edit Cheat-Sheet</h3>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="p-1 rounded-md text-[#566860] hover:bg-[#E8EEE4] cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             <input
               type="text"
               required

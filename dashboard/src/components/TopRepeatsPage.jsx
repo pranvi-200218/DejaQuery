@@ -1,5 +1,14 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Flame,
+  FileEdit,
+  Clock,
+  EyeOff,
+  CheckCircle2,
+  X,
+  Check,
+} from 'lucide-react';
 import { api } from '../api.js';
 
 function getBlockColor(count, status) {
@@ -52,7 +61,6 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
         });
       }
 
-      // Trigger "garbage collected" dissolve animation on the memory blocks
       setCollectingId(editingCluster.clientId);
       setEditingCluster(null);
       setTimeout(async () => {
@@ -78,36 +86,41 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#1E2C26]">Top Repeats</h2>
+          <div className="flex items-center gap-2">
+            <Flame className="w-5 h-5 text-[#3B5249]" />
+            <h2 className="text-2xl font-bold text-[#1E2C26]">Top Repeats</h2>
+          </div>
           <p className="text-sm text-[#566860] mt-0.5">
             Repeated searches stack up as memory blocks. Write a cheat-sheet to garbage-collect them.
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs font-mono text-[#566860]">
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm bg-[#8DA898] inline-block" /> 1–2
+            <span className="w-3 h-3 rounded-[2px] bg-[#8DA898] inline-block" /> 1–2
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm bg-[#D99B52] inline-block" /> 3–4
+            <span className="w-3 h-3 rounded-[2px] bg-[#D99B52] inline-block" /> 3–4
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm bg-[#B84335] inline-block" /> 5+
+            <span className="w-3 h-3 rounded-[2px] bg-[#B84335] inline-block" /> 5+
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-sm bg-[#52796F] inline-block" /> Sheeted
+            <span className="w-3 h-3 rounded-[2px] bg-[#52796F] inline-block" /> Sheeted
           </span>
         </div>
       </div>
 
       {clusters.length === 0 ? (
         <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-10 text-center text-sm text-[#566860]">
-          No repeated developer searches synced yet. Search with the extension or run the demo seed script.
+          No repeated developer searches synced yet. Search with the extension to start tracking.
         </div>
       ) : (
         <div className="space-y-3">
           <AnimatePresence>
             {clusters.map((cluster) => {
-              const hasSheet = sheetByCluster.has(cluster.clientId) || cluster.status === 'sheeted';
+              const hasSheet =
+                sheetByCluster.has(cluster.clientId) ||
+                cluster.status === 'sheeted';
               const isCollecting = collectingId === cluster.clientId;
               const blockCount = Math.min(cluster.count, 16);
 
@@ -126,7 +139,7 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                 >
                   <div className="space-y-2 flex-1 min-w-0">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#E8EEE4] text-[#2D4039]">
+                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#E8EEE4] border border-[#D4DDD0] text-[#2D4039]">
                         {cluster.count}×
                       </span>
                       <button
@@ -136,13 +149,15 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                       >
                         {cluster.canonical}
                       </button>
-                      <span className="font-mono text-[11px] uppercase px-2 py-0.5 rounded-full bg-[#E8EEE4] text-[#566860]">
+                      <span className="font-mono text-[11px] uppercase px-2 py-0.5 rounded bg-[#F4F6F0] border border-[#DCE3D8] text-[#566860]">
                         {cluster.status}
                       </span>
                     </div>
 
-                    {/* Memory blocks flame bar */}
-                    <div className="flex items-center gap-1 flex-wrap" aria-label={`${cluster.count} repeats`}>
+                    <div
+                      className="flex items-center gap-1 flex-wrap"
+                      aria-label={`${cluster.count} repeats`}
+                    >
                       {Array.from({ length: blockCount }).map((_, idx) => (
                         <motion.span
                           key={idx}
@@ -152,15 +167,16 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                               : { y: 0, opacity: 1, scale: 1 }
                           }
                           transition={{ delay: idx * 0.025, duration: 0.3 }}
-                          className={`h-3 w-3.5 rounded-[3px] border ${getBlockColor(
+                          className={`h-3 w-3.5 rounded-[2px] border ${getBlockColor(
                             cluster.count,
                             cluster.status
                           )}`}
                         />
                       ))}
                       {isCollecting && (
-                        <span className="ml-2 font-mono text-xs text-[#3B5249] font-semibold">
-                          ✓ garbage collected
+                        <span className="ml-2 inline-flex items-center gap-1 font-mono text-xs text-[#3B5249] font-semibold">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          garbage collected
                         </span>
                       )}
                     </div>
@@ -170,25 +186,28 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                     <button
                       type="button"
                       onClick={() => openEditor(cluster)}
-                      className="px-3 py-1.5 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
                     >
-                      {hasSheet ? 'Edit sheet' : 'Write sheet'}
+                      <FileEdit className="w-3.5 h-3.5" />
+                      <span>{hasSheet ? 'Edit sheet' : 'Write sheet'}</span>
                     </button>
                     {!hasSheet && cluster.status !== 'ignored' && (
                       <>
                         <button
                           type="button"
                           onClick={() => handleSnooze(cluster)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#E8EEE4] hover:bg-[#D7E2D2] text-[#2A3B34] text-xs font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#E8EEE4] hover:bg-[#D7E2D2] text-[#2A3B34] text-xs font-medium cursor-pointer"
                         >
-                          Snooze 7d
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>Snooze 7d</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleIgnore(cluster)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#E8EEE4] hover:bg-[#F3E2E0] text-[#566860] hover:text-[#8B2E24] text-xs font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#E8EEE4] hover:bg-[#F3E2E0] text-[#566860] hover:text-[#8B2E24] text-xs font-medium cursor-pointer"
                         >
-                          Ignore
+                          <EyeOff className="w-3.5 h-3.5" />
+                          <span>Ignore</span>
                         </button>
                       </>
                     )}
@@ -200,7 +219,6 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
         </div>
       )}
 
-      {/* Inline Sheet Modal */}
       {editingCluster && (
         <div className="fixed inset-0 bg-[#1E2C26]/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <motion.form
@@ -211,14 +229,15 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#1E2C26]">
-                Cheat-Sheet for "{editingCluster.canonical}"
+                Cheat-Sheet for &ldquo;{editingCluster.canonical}&rdquo;
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingCluster(null)}
-                className="text-xs text-[#566860] hover:text-[#1E2C26] cursor-pointer"
+                className="p-1 rounded-md text-[#566860] hover:text-[#1E2C26] hover:bg-[#E8EEE4] cursor-pointer"
+                aria-label="Close"
               >
-                Close
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -273,9 +292,10 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
               >
-                {saving ? 'Saving...' : 'Save & Collect'}
+                <Check className="w-3.5 h-3.5" />
+                <span>{saving ? 'Saving...' : 'Save & Collect'}</span>
               </button>
             </div>
           </motion.form>

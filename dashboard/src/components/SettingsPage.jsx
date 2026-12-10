@@ -1,4 +1,12 @@
 import { useState } from 'react';
+import {
+  SlidersHorizontal,
+  Download,
+  FileJson,
+  FileArchive,
+  AlertTriangle,
+  Check,
+} from 'lucide-react';
 import { api } from '../api.js';
 
 export default function SettingsPage({ user, onUserUpdated, onDeletedAll }) {
@@ -58,7 +66,12 @@ export default function SettingsPage({ user, onUserUpdated, onDeletedAll }) {
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h2 className="text-2xl font-bold text-[#1E2C26]">Settings & Privacy</h2>
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="w-5 h-5 text-[#3B5249]" />
+          <h2 className="text-2xl font-bold text-[#1E2C26]">
+            Settings &amp; Privacy
+          </h2>
+        </div>
         <p className="text-sm text-[#566860] mt-0.5">
           Control nudge thresholds, export your Markdown library, or wipe your account.
         </p>
@@ -111,9 +124,10 @@ export default function SettingsPage({ user, onUserUpdated, onDeletedAll }) {
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
           >
-            Save settings
+            <Check className="w-3.5 h-3.5" />
+            <span>Save settings</span>
           </button>
           {message && (
             <span className="text-xs text-[#3B5249] font-medium">{message}</span>
@@ -122,7 +136,12 @@ export default function SettingsPage({ user, onUserUpdated, onDeletedAll }) {
       </form>
 
       <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-6 space-y-3">
-        <h3 className="text-sm font-bold text-[#1E2C26]">Export Cheat-Sheets</h3>
+        <div className="flex items-center gap-2">
+          <Download className="w-4 h-4 text-[#3B5249]" />
+          <h3 className="text-sm font-bold text-[#1E2C26]">
+            Export Cheat-Sheets
+          </h3>
+        </div>
         <p className="text-xs text-[#566860]">
           Download all of your cheat-sheets as structured JSON or a ZIP of Markdown files.
         </p>
@@ -130,22 +149,27 @@ export default function SettingsPage({ user, onUserUpdated, onDeletedAll }) {
           <button
             type="button"
             onClick={handleExportJson}
-            className="px-4 py-2 rounded-lg bg-[#E8EEE4] hover:bg-[#D7E2D2] text-[#2A3B34] text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#E8EEE4] hover:bg-[#D7E2D2] text-[#2A3B34] text-xs font-semibold cursor-pointer"
           >
-            Export JSON
+            <FileJson className="w-3.5 h-3.5" />
+            <span>Export JSON</span>
           </button>
           <button
             type="button"
             onClick={handleExportZip}
-            className="px-4 py-2 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
           >
-            Export Markdown ZIP
+            <FileArchive className="w-3.5 h-3.5" />
+            <span>Export Markdown ZIP</span>
           </button>
         </div>
       </div>
 
       <div className="bg-[#FAFBF8] border border-[#E0B4AF] rounded-xl p-6 space-y-3">
-        <h3 className="text-sm font-bold text-[#8B2E24]">Danger Zone</h3>
+        <div className="flex items-center gap-2 text-[#8B2E24]">
+          <AlertTriangle className="w-4 h-4" />
+          <h3 className="text-sm font-bold">Danger Zone</h3>
+        </div>
         <p className="text-xs text-[#566860]">
           Permanently delete your account, clusters, and cheat-sheets from the server.
         </p>
