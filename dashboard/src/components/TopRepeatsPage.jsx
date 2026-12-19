@@ -6,12 +6,13 @@ import {
   Clock,
   EyeOff,
   CheckCircle2,
-  X,
-  Check,
   Calendar,
   Tag,
+  AlertCircle,
+  Search,
 } from 'lucide-react';
 import { api } from '../api.js';
+import SheetEditorModal from './SheetEditorModal.jsx';
 
 function getBlockColor(count, status) {
   if (status === 'sheeted') return 'bg-[#52796F] border-[#3B5249]';
@@ -23,12 +24,10 @@ function getBlockColor(count, status) {
 
 export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
   const [filter, setFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [editingCluster, setEditingCluster] = useState(null);
-  const [title, setTitle] = useState('');
-  const [bodyMd, setBodyMd] = useState('');
-  const [tagsText, setTagsText] = useState('');
   const [collectingId, setCollectingId] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState('');
 
   const sheetByCluster = useMemo(
     () =>
@@ -39,65 +38,67 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
   );
 
   const filteredClusters = useMemo(() => {
-    if (filter === 'all') return clusters;
-    if (filter === 'muted') {
-      return clusters.filter(
-        (c) => c.status === 'snoozed' || c.status === 'ignored'
-      );
-    }
-    return clusters.filter((c) => c.status === filter);
-  }, [clusters, filter]);
-
-  function openEditor(cluster) {
-    const existing = sheetByCluster.get(cluster.clientId);
-    setEditingCluster(cluster);
-    setTitle(existing?.title || cluster.canonical);
-    setBodyMd(existing?.bodyMd || '');
-    setTagsText(existing?.tags?.join(', ') || '');
-  }
-
-  async function handleSave(e) {
-    e.preventDefault();
-    if (!editingCluster || !bodyMd.trim()) return;
-    setSaving(true);
-    try {
-      const existing = sheetByCluster.get(editingCluster.clientId);
-      const tags = tagsText
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean);
-
-      if (existing) {
-        await api.updateSheet(existing._id, { title, bodyMd, tags });
-      } else {
-        await api.createSheet({
-          clusterClientId: editingCluster.clientId,
-          title,
-          bodyMd,
-          tags,
-        });
+    const q = searchQuery.trim().toLowerCase();
+    return clusters.filter((c) => {
+      if (filter === 'muted') {
+        if (c.status !== 'snoozed' && c.status !== 'ignored') return false;
+      } else if (filter !== 'all' && c.status !== filter) {
+        return false;
       }
+      if (!q) return true;
+      return (
+        c.canonical.toLowerCase().includes(q) ||
+        (c.tokens || []).some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [clusters, filter, searchQuery]);
 
-      setCollectingId(editingCluster.clientId);
-      setEditingCluster(null);
-      setTimeout(async () => {
-        setCollectingId(null);
-        await onRefresh();
-      }, 650);
-    } finally {
-      setSaving(false);
+  async function handleSaveSheet({ title, bodyMd, tags }) {
+    if (!editingCluster) return;
+    const existing = sheetByCluster.get(editingCluster.clientId);
+    if (existing) {
+      await api.updateSheet(existing._id, { title, bodyMd, tags });
+    } else {
+      await api.createSheet({
+        clusterClientId: editingCluster.clientId,
+        title,
+        bodyMd,
+        tags,
+      });
     }
+
+    const targetClientId = editingCluster.clientId;
+    setEditingCluster(null);
+    setCollectingId(targetClientId);
+    setTimeout(async () => {
+      setCollectingId(null);
+      await onRefresh();
+    }, 650);
   }
 
   async function handleSnooze(cluster) {
-    await api.patchCluster(cluster._id, { action: 'snooze', days: 7 });
-    await onRefresh();
+    setActionError('');
+    try {
+      await api.patchCluster(cluster._id, { action: 'snooze', days: 7 });
+      await onRefresh();
+    } catch (err) {
+      setActionError(err.message || 'Failed to snooze topic');
+    }
   }
 
   async function handleIgnore(cluster) {
-    await api.patchCluster(cluster._id, { action: 'ignore' });
-    await onRefresh();
+    setActionError('');
+    try {
+      await api.patchCluster(cluster._id, { action: 'ignore' });
+      await onRefresh();
+    } catch (err) {
+      setActionError(err.message || 'Failed to ignore topic');
+    }
   }
+
+  const editingExistingSheet = editingCluster
+    ? sheetByCluster.get(editingCluster.clientId)
+    : null;
 
   return (
     <div className="space-y-5">
@@ -112,8 +113,19 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
           </p>
         </div>
 
-        {/* Rectangular Filter Tabs */}
-        <div className="inline-flex bg-[#E8EEE4] p-1 rounded-lg border border-[#D4DDD0]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[#6A8575] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter topics..."
+              className="pl-8 pr-3 py-1.5 rounded-lg border border-[#CCD6C8] bg-[#FAFBF8] text-xs text-[#1E2C26] placeholder:text-[#8DA898] focus:outline-none focus:ring-2 focus:ring-[#52796F] w-44 sm:w-52"
+            />
+          </div>
+
+          <div className="inline-flex bg-[#E8EEE4] p-1 rounded-lg border border-[#D4DDD0]">
           {[
             { id: 'all', label: 'All' },
             { id: 'tracking', label: 'Tracking' },
@@ -133,10 +145,17 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
               {tab.label}
             </button>
           ))}
+          </div>
         </div>
       </div>
 
-      {/* Legend */}
+      {actionError && (
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[#F3E2E0] border border-[#E0B4AF] text-xs font-medium text-[#8B2E24]">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
       <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono text-[#566860] bg-[#FAFBF8] border border-[#DCE3D8] rounded-lg px-3.5 py-2">
         <span>Memory block heat:</span>
         <div className="flex items-center gap-4">
@@ -152,6 +171,7 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-[2px] bg-[#52796F] inline-block" /> Sheeted
           </span>
+          </div>
         </div>
       </div>
 
@@ -192,7 +212,7 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                       </span>
                       <button
                         type="button"
-                        onClick={() => openEditor(cluster)}
+                        onClick={() => setEditingCluster(cluster)}
                         className="text-left font-semibold text-[#1E2C26] hover:text-[#3B5249] truncate cursor-pointer"
                       >
                         {cluster.canonical}
@@ -202,7 +222,6 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                       </span>
                     </div>
 
-                    {/* Memory blocks */}
                     <div
                       className="flex items-center gap-1 flex-wrap"
                       aria-label={`${cluster.count} repeats`}
@@ -230,7 +249,6 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                       )}
                     </div>
 
-                    {/* Metadata & tokens */}
                     <div className="flex items-center gap-3 flex-wrap text-[11px] text-[#566860]">
                       <span className="inline-flex items-center gap-1 font-mono">
                         <Calendar className="w-3 h-3" />
@@ -249,7 +267,7 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => openEditor(cluster)}
+                      onClick={() => setEditingCluster(cluster)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
                     >
                       <FileEdit className="w-3.5 h-3.5" />
@@ -284,86 +302,15 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
       )}
 
       {editingCluster && (
-        <div className="fixed inset-0 bg-[#1E2C26]/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <motion.form
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            onSubmit={handleSave}
-            className="w-full max-w-lg bg-[#FAFBF8] border border-[#CCD6C8] rounded-2xl p-6 shadow-xl space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#1E2C26]">
-                Cheat-Sheet for &ldquo;{editingCluster.canonical}&rdquo;
-              </h3>
-              <button
-                type="button"
-                onClick={() => setEditingCluster(null)}
-                className="p-1 rounded-md text-[#566860] hover:text-[#1E2C26] hover:bg-[#E8EEE4] cursor-pointer"
-                aria-label="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#3B5249] mb-1">
-                Title
-              </label>
-              <input
-                type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-[#CCD6C8] bg-white text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#3B5249] mb-1">
-                Markdown Body
-              </label>
-              <textarea
-                required
-                rows={7}
-                value={bodyMd}
-                onChange={(e) => setBodyMd(e.target.value)}
-                placeholder="Write the exact snippet or explanation you want to recall next time..."
-                className="w-full px-3 py-2 rounded-lg border border-[#CCD6C8] bg-white font-mono text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#3B5249] mb-1">
-                Tags (comma-separated)
-              </label>
-              <input
-                type="text"
-                value={tagsText}
-                onChange={(e) => setTagsText(e.target.value)}
-                placeholder="git, cli, workflow"
-                className="w-full px-3 py-2 rounded-lg border border-[#CCD6C8] bg-white text-sm"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingCluster(null)}
-                className="px-4 py-2 rounded-lg bg-[#E8EEE4] text-[#2A3B34] text-xs font-semibold cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>{saving ? 'Saving...' : 'Save & Collect'}</span>
-              </button>
-            </div>
-          </motion.form>
-        </div>
+        <SheetEditorModal
+          heading={`Cheat-Sheet for "${editingCluster.canonical}"`}
+          initialTitle={editingExistingSheet?.title || editingCluster.canonical}
+          initialBodyMd={editingExistingSheet?.bodyMd || ''}
+          initialTags={editingExistingSheet?.tags?.join(', ') || ''}
+          submitLabel="Save & Collect"
+          onClose={() => setEditingCluster(null)}
+          onSave={handleSaveSheet}
+        />
       )}
     </div>
   );

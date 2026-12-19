@@ -40,6 +40,10 @@ export function createApp() {
   );
   app.use(express.json({ limit: '1mb' }));
 
+  app.get('/', (_, res) => {
+    res.json({ name: 'DejaQuery API', status: 'ok' });
+  });
+
   app.get('/health', (_, res) => {
     res.json({ ok: true });
   });

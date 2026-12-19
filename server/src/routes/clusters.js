@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
+import mongoose from 'mongoose';
 import { Cluster } from '../models/Cluster.js';
 import { requireAuth } from '../middleware/auth.js';
 
@@ -24,6 +25,10 @@ router.patch('/:id', async (req, res) => {
     const { action, days = 7, targetClusterId, newCanonical, tokens } =
       req.body || {};
 
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid cluster id' });
+    }
+
     const cluster = await Cluster.findOne({ _id: req.params.id, userId });
     if (!cluster) {
       return res.status(404).json({ error: 'Cluster not found' });
@@ -32,9 +37,15 @@ router.patch('/:id', async (req, res) => {
     const now = new Date();
 
     if (action === 'snooze') {
+      const daysNum = Number(days);
+      if (!Number.isFinite(daysNum) || daysNum < 1 || daysNum > 365) {
+        return res
+          .status(400)
+          .json({ error: 'days must be between 1 and 365' });
+      }
       cluster.status = 'snoozed';
       cluster.snoozeUntil = new Date(
-        now.getTime() + Number(days) * 24 * 60 * 60 * 1000
+        now.getTime() + daysNum * 24 * 60 * 60 * 1000
       );
       cluster.updatedAt = now;
       await cluster.save();
@@ -49,8 +60,13 @@ router.patch('/:id', async (req, res) => {
     }
 
     if (action === 'merge') {
-      if (!targetClusterId) {
-        return res.status(400).json({ error: 'targetClusterId is required' });
+      if (
+        !targetClusterId ||
+        !mongoose.Types.ObjectId.isValid(targetClusterId)
+      ) {
+        return res
+          .status(400)
+          .json({ error: 'Valid targetClusterId is required' });
       }
       const target = await Cluster.findOne({ _id: targetClusterId, userId });
       if (!target) {

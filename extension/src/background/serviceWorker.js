@@ -49,11 +49,23 @@ async function runSync() {
   }
 
   if (result.ok) {
-    await setStorageState({
+    const patch = {
       clusters: result.clusters,
       sheets: result.sheets,
       lastSyncAt: result.lastSyncAt,
-    });
+    };
+    if (result.settings) {
+      if (typeof result.settings.nudgeThreshold === 'number') {
+        patch.nudgeThreshold = result.settings.nudgeThreshold;
+      }
+      if (typeof result.settings.paused === 'boolean') {
+        patch.paused = result.settings.paused;
+      }
+      if (Array.isArray(result.settings.domainDenylist)) {
+        patch.domainDenylist = result.settings.domainDenylist;
+      }
+    }
+    await setStorageState(patch);
   }
 
   return result;
@@ -67,13 +79,24 @@ async function handleAuth(mode, { email, password, apiBaseUrl }) {
   );
   const endpoint = mode === 'register' ? '/auth/register' : '/auth/login';
 
-  const res = await fetch(`${baseUrl}${endpoint}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
+  let res;
+  try {
+    res = await fetch(`${baseUrl}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+  } catch {
+    return { ok: false, error: 'Cannot reach backend server.' };
+  }
 
-  const data = await res.json();
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    return { ok: false, error: `Server error (${res.status})` };
+  }
+
   if (!res.ok) {
     return { ok: false, error: data.error || 'Authentication failed' };
   }
@@ -88,6 +111,8 @@ async function handleAuth(mode, { email, password, apiBaseUrl }) {
     apiBaseUrl: baseUrl,
     auth,
     nudgeThreshold: data.user.nudgeThreshold ?? state.nudgeThreshold,
+    paused: data.user.paused ?? state.paused,
+    domainDenylist: data.user.domainDenylist ?? state.domainDenylist,
   });
 
   await runSync();
@@ -98,6 +123,20 @@ async function handleProcessSearch({ url }) {
   const state = await getStorageState();
   if (state.paused) {
     return { skipped: true, reason: 'paused' };
+  }
+
+  if (Array.isArray(state.domainDenylist) && state.domainDenylist.length > 0) {
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      const isDenied = state.domainDenylist.some(
+        (d) => host === d || host.endsWith(`.${d}`)
+      );
+      if (isDenied) {
+        return { skipped: true, reason: 'denylisted' };
+      }
+    } catch {
+      return { skipped: true, reason: 'invalid-url' };
+    }
   }
 
   const q = extractSearchQuery(url);

@@ -35,7 +35,7 @@ const SHADOW_STYLES = `
     color: #3B5249;
     background: #E2E9DF;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: 4px;
   }
   .dq-title {
     font-size: 15px;
@@ -237,7 +237,7 @@ function injectNudgeToast(cluster) {
     <p class="dq-toast-heading" id="dq-nudge-heading"></p>
     <input class="dq-input" id="dq-title-input" type="text" placeholder="Cheat-sheet title" />
     <textarea class="dq-textarea" id="dq-body-input" placeholder="Write your own quick answer in Markdown..."></textarea>
-    <div class="dq-hint">Press Enter to save (Shift+Enter for new line)</div>
+    <div class="dq-hint" id="dq-hint">Press Enter to save (Shift+Enter for new line)</div>
     <div class="dq-actions">
       <button class="dq-btn dq-btn-secondary" type="button" id="dq-ignore-btn">Never for this topic</button>
       <button class="dq-btn dq-btn-secondary" type="button" id="dq-snooze-btn">Snooze 7 days</button>
@@ -255,6 +255,7 @@ function injectNudgeToast(cluster) {
   titleInput.value = cluster.canonical || '';
 
   const bodyInput = shadow.getElementById('dq-body-input');
+  const hintEl = shadow.getElementById('dq-hint');
   const saveBtn = shadow.getElementById('dq-save-btn');
   const snoozeBtn = shadow.getElementById('dq-snooze-btn');
   const ignoreBtn = shadow.getElementById('dq-ignore-btn');
@@ -268,17 +269,27 @@ function injectNudgeToast(cluster) {
     }
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving...';
-    const res = await chrome.runtime.sendMessage({
-      type: 'SAVE_SHEET',
-      payload: {
-        clusterClientId: cluster.clientId,
-        title,
-        bodyMd,
-      },
-    });
-    host.remove();
-    if (res?.sheet) {
-      injectRecallCard(res.sheet);
+    try {
+      const res = await chrome.runtime.sendMessage({
+        type: 'SAVE_SHEET',
+        payload: {
+          clusterClientId: cluster.clientId,
+          title,
+          bodyMd,
+        },
+      });
+      if (!res || res.error) {
+        throw new Error(res?.error || 'Could not save cheat-sheet.');
+      }
+      host.remove();
+      if (res.sheet) {
+        injectRecallCard(res.sheet);
+      }
+    } catch (err) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save';
+      hintEl.textContent = err?.message || 'Save failed. Please try again.';
+      hintEl.style.color = '#8B2E24';
     }
   }
 
@@ -340,3 +351,15 @@ async function runForCurrentUrl() {
 
 runForCurrentUrl();
 window.addEventListener('popstate', runForCurrentUrl);
+
+// Detect SPA search updates (e.g. Google/DuckDuckGo pushState/replaceState)
+let urlObserverTimer = null;
+const urlObserver = new MutationObserver(() => {
+  if (window.location.href !== lastProcessedUrl) {
+    clearTimeout(urlObserverTimer);
+    urlObserverTimer = setTimeout(runForCurrentUrl, 150);
+  }
+});
+if (document.body) {
+  urlObserver.observe(document.body, { childList: true, subtree: true });
+}

@@ -16,13 +16,15 @@ function renderAuthSection(state) {
       : 'Never';
     syncSectionEl.innerHTML = `
       <div class="card-title">Cloud Sync</div>
-      <div class="meta">Signed in as <strong>${auth.email}</strong></div>
-      <div class="meta">Last synced: ${lastSyncText}</div>
+      <div class="meta">Signed in as <strong id="auth-email-text"></strong></div>
+      <div class="meta" id="last-sync-text"></div>
       <div class="btn-row">
         <button id="sync-now-btn" class="btn-primary">Sync now</button>
         <button id="logout-btn" class="btn-secondary">Log out</button>
       </div>
     `;
+    document.getElementById('auth-email-text').textContent = auth.email || '';
+    document.getElementById('last-sync-text').textContent = `Last synced: ${lastSyncText}`;
 
     document.getElementById('sync-now-btn').addEventListener('click', async () => {
       statusMsgEl.textContent = 'Syncing...';
@@ -50,13 +52,14 @@ function renderAuthSection(state) {
   syncSectionEl.innerHTML = `
     <div class="card-title">Sync Account (Optional)</div>
     ${expired ? '<div class="banner-warn">Please log in again</div>' : ''}
-    <input id="email-input" type="email" placeholder="Email" value="${auth?.email || ''}" />
+    <input id="email-input" type="email" placeholder="Email" />
     <input id="password-input" type="password" placeholder="Password (min 6 chars)" />
     <div class="btn-row">
       <button id="login-btn" class="btn-primary">Log in</button>
       <button id="register-btn" class="btn-secondary">Register</button>
     </div>
   `;
+  document.getElementById('email-input').value = auth?.email || '';
 
   async function submitAuth(type) {
     const email = document.getElementById('email-input').value.trim();

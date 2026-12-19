@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Cluster } from '../models/Cluster.js';
 import { CheatSheet } from '../models/CheatSheet.js';
+import { User } from '../models/User.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
@@ -104,14 +105,24 @@ router.post('/', async (req, res) => {
       ? { userId, updatedAt: { $gt: new Date(lastSyncAt) } }
       : { userId };
 
-    const [serverClusters, serverSheets] = await Promise.all([
+    const [serverClusters, serverSheets, user] = await Promise.all([
       Cluster.find(sinceQuery).lean(),
       CheatSheet.find(sinceQuery).lean(),
+      User.findById(userId)
+        .select('nudgeThreshold paused domainDenylist')
+        .lean(),
     ]);
 
     return res.json({
       clusters: serverClusters,
       sheets: serverSheets,
+      settings: user
+        ? {
+            nudgeThreshold: user.nudgeThreshold,
+            paused: user.paused,
+            domainDenylist: user.domainDenylist || [],
+          }
+        : null,
       serverTime: serverTime.toISOString(),
     });
   } catch {

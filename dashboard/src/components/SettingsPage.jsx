@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   SlidersHorizontal,
   Download,
   FileJson,
   FileArchive,
   AlertTriangle,
+  AlertCircle,
   Check,
 } from 'lucide-react';
 import { api } from '../api.js';
@@ -16,51 +17,82 @@ export default function SettingsPage({ user, onUserUpdated, onDeletedAll }) {
     (user?.domainDenylist || []).join('\n')
   );
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    setThreshold(user?.nudgeThreshold ?? 5);
+    setPaused(Boolean(user?.paused));
+    setDenylistText((user?.domainDenylist || []).join('\n'));
+  }, [user]);
 
   async function handleSaveSettings(e) {
     e.preventDefault();
     setMessage('');
-    const domainDenylist = denylistText
-      .split(/\r?\n/)
-      .map((d) => d.trim().toLowerCase())
-      .filter(Boolean);
+    setError('');
+    setSaving(true);
+    try {
+      const domainDenylist = denylistText
+        .split(/\r?\n/)
+        .map((d) => d.trim().toLowerCase())
+        .filter(Boolean);
 
-    const res = await api.updateMe({
-      nudgeThreshold: Number(threshold),
-      paused,
-      domainDenylist,
-    });
-    onUserUpdated(res.user);
-    setMessage('Settings saved.');
+      const res = await api.updateMe({
+        nudgeThreshold: Number(threshold),
+        paused,
+        domainDenylist,
+      });
+      onUserUpdated(res.user);
+      setMessage('Settings saved.');
+    } catch (err) {
+      setError(err.message || 'Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleExportJson() {
-    const data = await api.exportJson();
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'dejaquery-sheets.json';
-    a.click();
-    URL.revokeObjectURL(url);
+    setError('');
+    try {
+      const data = await api.exportJson();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dejaquery-sheets.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message || 'JSON export failed');
+    }
   }
 
   async function handleExportZip() {
-    const blob = await api.exportZipBlob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'dejaquery-sheets.zip';
-    a.click();
-    URL.revokeObjectURL(url);
+    setError('');
+    try {
+      const blob = await api.exportZipBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dejaquery-sheets.zip';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message || 'ZIP export failed');
+    }
   }
 
   async function handleDeleteAll() {
-    await api.deleteMe();
-    onDeletedAll();
+    setError('');
+    try {
+      await api.deleteMe();
+      onDeletedAll();
+    } catch (err) {
+      setError(err.message || 'Failed to delete account');
+    }
   }
 
   return (
@@ -77,6 +109,13 @@ export default function SettingsPage({ user, onUserUpdated, onDeletedAll }) {
         </p>
       </div>
 
+      {error && (
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[#F3E2E0] border border-[#E0B4AF] text-xs font-medium text-[#8B2E24]">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       <form
         onSubmit={handleSaveSettings}
         className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-6 space-y-4"
@@ -88,10 +127,10 @@ export default function SettingsPage({ user, onUserUpdated, onDeletedAll }) {
           <input
             type="number"
             min={1}
-            max={50}
+            max={100}
             value={threshold}
             onChange={(e) => setThreshold(e.target.value)}
-            className="w-32 px-3 py-2 rounded-lg border border-[#CCD6C8] bg-white text-sm"
+            className="w-32 px-3 py-2 rounded-lg border border-[#CCD6C8] bg-white text-sm text-[#1E2C26]"
           />
         </div>
 
@@ -117,17 +156,18 @@ export default function SettingsPage({ user, onUserUpdated, onDeletedAll }) {
             value={denylistText}
             onChange={(e) => setDenylistText(e.target.value)}
             placeholder="internal.company.com"
-            className="w-full px-3 py-2 rounded-lg border border-[#CCD6C8] bg-white font-mono text-xs"
+            className="w-full px-3 py-2 rounded-lg border border-[#CCD6C8] bg-white font-mono text-xs text-[#1E2C26] placeholder:text-[#8DA898]"
           />
         </div>
 
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
+            disabled={saving}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#3B5249] hover:bg-[#2D4039] text-[#F4F6F0] text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             <Check className="w-3.5 h-3.5" />
-            <span>Save settings</span>
+            <span>{saving ? 'Saving...' : 'Save settings'}</span>
           </button>
           {message && (
             <span className="text-xs text-[#3B5249] font-medium">{message}</span>

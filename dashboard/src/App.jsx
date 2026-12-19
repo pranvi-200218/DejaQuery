@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   Flame,
   BookOpen,
@@ -17,10 +17,11 @@ import {
 import { api, getStoredToken, setStoredToken } from './api.js';
 import AuthPage from './components/AuthPage.jsx';
 import TopRepeatsPage from './components/TopRepeatsPage.jsx';
-import LibraryPage from './components/LibraryPage.jsx';
-import HeatmapPage from './components/HeatmapPage.jsx';
-import WeeklyReportPage from './components/WeeklyReportPage.jsx';
-import SettingsPage from './components/SettingsPage.jsx';
+
+const LibraryPage = lazy(() => import('./components/LibraryPage.jsx'));
+const HeatmapPage = lazy(() => import('./components/HeatmapPage.jsx'));
+const WeeklyReportPage = lazy(() => import('./components/WeeklyReportPage.jsx'));
+const SettingsPage = lazy(() => import('./components/SettingsPage.jsx'));
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -225,65 +226,75 @@ export default function App() {
             </div>
           )}
 
-          {/* Persistent Overview Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4">
-              <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#566860]">
-                <span>Tracked Topics</span>
-                <Layers className="w-4 h-4 text-[#3B5249]" />
+          {/* Persistent Overview Strip (hidden on Settings) */}
+          {activeTab !== 'settings' && (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4">
+                <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#566860]">
+                  <span>Tracked Topics</span>
+                  <Layers className="w-4 h-4 text-[#3B5249]" />
+                </div>
+                <div className="text-2xl font-bold text-[#1E2C26] mt-1.5">
+                  {clusters.length}
+                </div>
               </div>
-              <div className="text-2xl font-bold text-[#1E2C26] mt-1.5">
-                {clusters.length}
+              <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4">
+                <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#566860]">
+                  <span>Cheat-Sheets</span>
+                  <FileCheck2 className="w-4 h-4 text-[#3B5249]" />
+                </div>
+                <div className="text-2xl font-bold text-[#3B5249] mt-1.5">
+                  {sheets.length}
+                </div>
+              </div>
+              <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4">
+                <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#566860]">
+                  <span>Repeats Saved</span>
+                  <ShieldCheck className="w-4 h-4 text-[#52796F]" />
+                </div>
+                <div className="text-2xl font-bold text-[#52796F] mt-1.5">
+                  {stats?.repeatsPrevented ?? 0}
+                </div>
+              </div>
+              <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4">
+                <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#566860]">
+                  <span>Nudge At</span>
+                  <SlidersHorizontal className="w-4 h-4 text-[#566860]" />
+                </div>
+                <div className="text-2xl font-bold text-[#1E2C26] mt-1.5">
+                  {user.nudgeThreshold ?? 5}×
+                </div>
               </div>
             </div>
-            <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4">
-              <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#566860]">
-                <span>Cheat-Sheets</span>
-                <FileCheck2 className="w-4 h-4 text-[#3B5249]" />
-              </div>
-              <div className="text-2xl font-bold text-[#3B5249] mt-1.5">
-                {sheets.length}
-              </div>
-            </div>
-            <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4">
-              <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#566860]">
-                <span>Repeats Saved</span>
-                <ShieldCheck className="w-4 h-4 text-[#52796F]" />
-              </div>
-              <div className="text-2xl font-bold text-[#52796F] mt-1.5">
-                {stats?.repeatsPrevented ?? 0}
-              </div>
-            </div>
-            <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-4">
-              <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#566860]">
-                <span>Nudge At</span>
-                <SlidersHorizontal className="w-4 h-4 text-[#566860]" />
-              </div>
-              <div className="text-2xl font-bold text-[#1E2C26] mt-1.5">
-                {user.nudgeThreshold ?? 5}×
-              </div>
-            </div>
-          </div>
+          )}
 
-          {activeTab === 'repeats' && (
-            <TopRepeatsPage
-              clusters={clusters}
-              sheets={sheets}
-              onRefresh={loadData}
-            />
-          )}
-          {activeTab === 'library' && (
-            <LibraryPage sheets={sheets} onRefresh={loadData} />
-          )}
-          {activeTab === 'heatmap' && <HeatmapPage stats={stats} />}
-          {activeTab === 'weekly' && <WeeklyReportPage stats={stats} />}
-          {activeTab === 'settings' && (
-            <SettingsPage
-              user={user}
-              onUserUpdated={setUser}
-              onDeletedAll={handleLogout}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="py-10 text-center text-xs font-mono text-[#566860]">
+                Loading view...
+              </div>
+            }
+          >
+            {activeTab === 'repeats' && (
+              <TopRepeatsPage
+                clusters={clusters}
+                sheets={sheets}
+                onRefresh={loadData}
+              />
+            )}
+            {activeTab === 'library' && (
+              <LibraryPage sheets={sheets} onRefresh={loadData} />
+            )}
+            {activeTab === 'heatmap' && <HeatmapPage stats={stats} />}
+            {activeTab === 'weekly' && <WeeklyReportPage stats={stats} />}
+            {activeTab === 'settings' && (
+              <SettingsPage
+                user={user}
+                onUserUpdated={setUser}
+                onDeletedAll={handleLogout}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
     </div>

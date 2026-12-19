@@ -114,9 +114,17 @@ router.delete('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Cheat-sheet not found' });
     }
 
+    const now = new Date();
     sheet.deleted = true;
-    sheet.updatedAt = new Date();
+    sheet.updatedAt = now;
     await sheet.save();
+
+    if (sheet.clusterClientId) {
+      await Cluster.updateOne(
+        { userId, clientId: sheet.clusterClientId, status: 'sheeted' },
+        { $set: { status: 'tracking', updatedAt: now } }
+      );
+    }
 
     return res.json({ ok: true, sheet });
   } catch {

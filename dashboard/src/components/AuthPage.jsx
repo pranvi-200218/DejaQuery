@@ -11,6 +11,8 @@ import {
   Terminal,
   AlertCircle,
   Copy,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { api, setStoredToken } from '../api.js';
 
@@ -83,6 +85,7 @@ export default function AuthPage({ onAuthSuccess }) {
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -199,7 +202,7 @@ export default function AuthPage({ onAuthSuccess }) {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-[#CCD6C8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#52796F]"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-[#CCD6C8] bg-white text-sm text-[#1E2C26] placeholder:text-[#8DA898] focus:outline-none focus:ring-2 focus:ring-[#52796F]"
                     placeholder="dev@example.com"
                   />
                 </div>
@@ -212,14 +215,26 @@ export default function AuthPage({ onAuthSuccess }) {
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#6A8575] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-[#CCD6C8] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#52796F]"
+                    className="w-full pl-9 pr-10 py-2.5 rounded-lg border border-[#CCD6C8] bg-white text-sm text-[#1E2C26] placeholder:text-[#8DA898] focus:outline-none focus:ring-2 focus:ring-[#52796F]"
                     placeholder="Minimum 6 characters"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#6A8575] hover:text-[#1E2C26] cursor-pointer"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 

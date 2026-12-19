@@ -79,6 +79,7 @@ export async function performSync(state, fetchImpl = globalThis.fetch) {
     ok: true,
     clusters: mergedClusters,
     sheets: mergedSheets,
+    settings: data.settings || null,
     lastSyncAt: data.serverTime,
   };
 }

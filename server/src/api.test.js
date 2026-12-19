@@ -261,4 +261,67 @@ describe('Sync, Clusters, Sheets, Stats, Export, and Me', () => {
       .set('Authorization', `Bearer ${token}`);
     expect(afterDel.status).toBe(404);
   });
+
+  it('returns settings in /sync, reverts cluster status on sheet delete, and validates ObjectIds', async () => {
+    const rootRes = await request(app).get('/');
+    expect(rootRes.status).toBe(200);
+    expect(rootRes.body.status).toBe('ok');
+
+    const { body: auth } = await registerUser('syncsettings@example.com');
+    const token = auth.token;
+
+    await request(app)
+      .patch('/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ nudgeThreshold: 3, paused: true, domainDenylist: ['intranet.local'] });
+
+    const syncRes = await request(app)
+      .post('/sync')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        clusters: [
+          {
+            clientId: 'cl-revert',
+            canonical: 'git stash pop',
+            tokens: ['git', 'pop', 'stash'],
+            count: 3,
+            status: 'tracking',
+            updatedAt: Date.now(),
+          },
+        ],
+        sheets: [],
+      });
+
+    expect(syncRes.status).toBe(200);
+    expect(syncRes.body.settings).toEqual({
+      nudgeThreshold: 3,
+      paused: true,
+      domainDenylist: ['intranet.local'],
+    });
+
+    const sheetRes = await request(app)
+      .post('/sheets')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        clusterClientId: 'cl-revert',
+        title: 'Git Stash',
+        bodyMd: '`git stash pop`',
+      });
+    expect(sheetRes.status).toBe(201);
+
+    await request(app)
+      .delete(`/sheets/${sheetRes.body.sheet._id}`)
+      .set('Authorization', `Bearer ${token}`);
+
+    const clustersRes = await request(app)
+      .get('/clusters')
+      .set('Authorization', `Bearer ${token}`);
+    expect(clustersRes.body.clusters[0].status).toBe('tracking');
+
+    const badPatch = await request(app)
+      .patch('/clusters/not-an-object-id')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ action: 'snooze', days: 7 });
+    expect(badPatch.status).toBe(400);
+  });
 });

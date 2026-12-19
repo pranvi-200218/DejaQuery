@@ -3,6 +3,7 @@ const DEFAULT_STATE = {
   sheets: [],
   paused: false,
   nudgeThreshold: 5,
+  domainDenylist: [],
   apiBaseUrl: import.meta.env?.VITE_API_URL || 'http://localhost:4000',
   auth: null, // { token, email, tokenExpired }
   lastSyncAt: null,

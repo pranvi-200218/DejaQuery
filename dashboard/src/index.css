@@ -1,20 +1,8 @@
 @import "tailwindcss";
 
-:root {
-  --bg-ivory: #f4f6f0;
-  --bg-card: #fafbf8;
-  --bg-sage-tint: #e8eee4;
-  --border-sage: #ccd6c8;
-  --forest-sage: #3b5249;
-  --forest-sage-hover: #2d4039;
-  --muted-sage: #52796f;
-  --ink: #1e2c26;
-  --ink-muted: #566860;
-}
-
 body {
-  background-color: var(--bg-ivory);
-  color: var(--ink);
+  background-color: #f4f6f0;
+  color: #1e2c26;
 }
 
 .dq-markdown h1,
