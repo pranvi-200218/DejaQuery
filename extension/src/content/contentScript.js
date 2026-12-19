@@ -322,6 +322,8 @@ function injectNudgeToast(cluster) {
 }
 
 let lastProcessedUrl = '';
+let urlObserverTimer = null;
+let urlObserver = null;
 
 async function runForCurrentUrl() {
   const currentUrl = window.location.href;
@@ -344,8 +346,10 @@ async function runForCurrentUrl() {
     } else if (res.shouldNudge && res.cluster) {
       injectNudgeToast(res.cluster);
     }
-  } catch {
-    // Extension context invalidated or offline; ignore silently
+  } catch (err) {
+    if (err?.message?.includes('Extension context invalidated') && urlObserver) {
+      urlObserver.disconnect();
+    }
   }
 }
 
@@ -353,8 +357,7 @@ runForCurrentUrl();
 window.addEventListener('popstate', runForCurrentUrl);
 
 // Detect SPA search updates (e.g. Google/DuckDuckGo pushState/replaceState)
-let urlObserverTimer = null;
-const urlObserver = new MutationObserver(() => {
+urlObserver = new MutationObserver(() => {
   if (window.location.href !== lastProcessedUrl) {
     clearTimeout(urlObserverTimer);
     urlObserverTimer = setTimeout(runForCurrentUrl, 150);

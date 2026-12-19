@@ -87,9 +87,22 @@ export const api = {
   exportJson: () => request('/export'),
   exportZipBlob: async () => {
     const token = getStoredToken();
-    const res = await fetch(`${API_BASE}/export?format=zip`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
+    let res;
+    try {
+      res = await fetch(`${API_BASE}/export?format=zip`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+    } catch {
+      throw new Error(
+        `Cannot reach backend server at ${API_BASE}. Make sure the server is running.`
+      );
+    }
+    if (res.status === 401) {
+      setStoredToken(null);
+      const err = new Error('Session expired. Please log in again.');
+      err.status = 401;
+      throw err;
+    }
     if (!res.ok) throw new Error('ZIP export failed');
     return res.blob();
   },

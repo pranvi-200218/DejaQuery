@@ -10,7 +10,7 @@ router.get('/weekly', async (req, res) => {
   try {
     const userId = req.user.id;
     const [clusters, sheets] = await Promise.all([
-      Cluster.find({ userId }).lean(),
+      Cluster.find({ userId, deleted: { $ne: true } }).lean(),
       CheatSheet.find({ userId, deleted: { $ne: true } }).lean(),
     ]);
 

@@ -10,7 +10,10 @@ router.use(requireAuth);
 router.get('/', async (req, res) => {
   try {
     const sortField = req.query.sort === 'count' ? { count: -1 } : { updatedAt: -1 };
-    const clusters = await Cluster.find({ userId: req.user.id })
+    const clusters = await Cluster.find({
+      userId: req.user.id,
+      deleted: { $ne: true },
+    })
       .sort(sortField)
       .lean();
     return res.json({ clusters });
@@ -88,7 +91,10 @@ router.patch('/:id', async (req, res) => {
       }
       target.updatedAt = now;
       await target.save();
-      await Cluster.deleteOne({ _id: cluster._id, userId });
+
+      cluster.deleted = true;
+      cluster.updatedAt = now;
+      await cluster.save();
 
       return res.json({ cluster: target, mergedFromId: cluster._id });
     }

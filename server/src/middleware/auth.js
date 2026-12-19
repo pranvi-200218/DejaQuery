@@ -1,7 +1,13 @@
 import jwt from 'jsonwebtoken';
 
 export function getJwtSecret() {
-  return process.env.JWT_SECRET || 'dejaquery-dev-secret-change-me';
+  if (!process.env.JWT_SECRET) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_SECRET environment variable must be set in production');
+    }
+    return 'dejaquery-dev-secret-change-me';
+  }
+  return process.env.JWT_SECRET;
 }
 
 export function requireAuth(req, res, next) {

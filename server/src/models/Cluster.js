@@ -42,6 +42,10 @@ const clusterSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  deleted: {
+    type: Boolean,
+    default: false,
+  },
   updatedAt: {
     type: Date,
     default: Date.now,

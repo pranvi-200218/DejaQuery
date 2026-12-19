@@ -12,6 +12,7 @@ import { BarChart3, FileCheck2, ShieldCheck, TrendingUp } from 'lucide-react';
 export default function WeeklyReportPage({ stats }) {
   const perDay = stats?.repeatSearchesPerDay || [];
   const top5 = stats?.top5Clusters || [];
+  const total7DayHits = perDay.reduce((sum, d) => sum + d.count, 0);
 
   return (
     <div className="space-y-6">
@@ -50,7 +51,7 @@ export default function WeeklyReportPage({ stats }) {
             <TrendingUp className="w-4 h-4 text-[#1E2C26]" />
           </div>
           <div className="text-3xl font-bold text-[#1E2C26] mt-2">
-            {perDay.reduce((sum, d) => sum + d.count, 0)}
+            {total7DayHits}
           </div>
         </div>
       </div>
@@ -59,28 +60,34 @@ export default function WeeklyReportPage({ stats }) {
         <h3 className="text-sm font-bold text-[#1E2C26] mb-4">
           Repeat Searches Per Day (Last 7 Days)
         </h3>
-        <div className="h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={perDay}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E9DF" />
-              <XAxis
-                dataKey="date"
-                tick={{ fontSize: 11, fill: '#566860' }}
-                tickFormatter={(v) => v.slice(5)}
-              />
-              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#566860' }} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#FAFBF8',
-                  borderColor: '#CCD6C8',
-                  borderRadius: '8px',
-                  fontSize: '12px',
-                }}
-              />
-              <Bar dataKey="count" fill="#3B5249" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        {total7DayHits === 0 ? (
+          <div className="h-48 flex items-center justify-center text-sm text-[#566860] border border-dashed border-[#DCE3D8] rounded-lg">
+            No repeat searches recorded in the last 7 days yet.
+          </div>
+        ) : (
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={perDay}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E9DF" />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fontSize: 11, fill: '#566860' }}
+                  tickFormatter={(v) => v.slice(5)}
+                />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#566860' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#FAFBF8',
+                    borderColor: '#CCD6C8',
+                    borderRadius: '8px',
+                    fontSize: '12px',
+                  }}
+                />
+                <Bar dataKey="count" fill="#3B5249" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </div>
 
       <div className="bg-[#FAFBF8] border border-[#CCD6C8] rounded-xl p-5">

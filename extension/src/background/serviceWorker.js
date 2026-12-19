@@ -149,9 +149,10 @@ async function handleProcessSearch({ url }) {
     return { skipped: true, reason: 'empty-tokens' };
   }
 
+  const activeClusters = state.clusters.filter((c) => !c.deleted);
   const { cluster, clusters } = findOrCreateCluster(
     tokens,
-    state.clusters,
+    activeClusters,
     q
   );
 
@@ -166,9 +167,12 @@ async function handleProcessSearch({ url }) {
       synced: false,
     };
 
-    const nextClusters = clusters.map((c) =>
-      c.clientId === updatedCluster.clientId ? updatedCluster : c
-    );
+    const deletedClusters = state.clusters.filter((c) => c.deleted);
+    const nextClusters = clusters
+      .map((c) =>
+        c.clientId === updatedCluster.clientId ? updatedCluster : c
+      )
+      .concat(deletedClusters);
     await setStorageState({ clusters: nextClusters });
   }
 
@@ -293,7 +297,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       case 'GET_STATE': {
         const state = await getStorageState();
         return {
-          clusters: state.clusters,
+          clusters: state.clusters.filter((c) => !c.deleted),
           sheets: state.sheets.filter((s) => !s.deleted),
           paused: state.paused,
           nudgeThreshold: state.nudgeThreshold,
@@ -306,6 +310,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const state = await getStorageState();
         const paused = !state.paused;
         await setStorageState({ paused });
+        if (state.auth?.token && !state.auth.tokenExpired) {
+          fetch(`${state.apiBaseUrl}/me`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${state.auth.token}`,
+            },
+            body: JSON.stringify({ paused }),
+          }).catch(() => {});
+        }
         return { paused };
       }
       case 'DELETE_ALL_LOCAL':

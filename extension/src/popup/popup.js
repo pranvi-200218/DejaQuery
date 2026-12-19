@@ -52,12 +52,14 @@ function renderAuthSection(state) {
   syncSectionEl.innerHTML = `
     <div class="card-title">Sync Account (Optional)</div>
     ${expired ? '<div class="banner-warn">Please log in again</div>' : ''}
-    <input id="email-input" type="email" placeholder="Email" />
-    <input id="password-input" type="password" placeholder="Password (min 6 chars)" />
-    <div class="btn-row">
-      <button id="login-btn" class="btn-primary">Log in</button>
-      <button id="register-btn" class="btn-secondary">Register</button>
-    </div>
+    <form id="auth-form">
+      <input id="email-input" type="email" placeholder="Email" />
+      <input id="password-input" type="password" placeholder="Password (min 6 chars)" />
+      <div class="btn-row">
+        <button id="login-btn" type="submit" class="btn-primary">Log in</button>
+        <button id="register-btn" type="button" class="btn-secondary">Register</button>
+      </div>
+    </form>
   `;
   document.getElementById('email-input').value = auth?.email || '';
 
@@ -81,9 +83,10 @@ function renderAuthSection(state) {
     await refresh();
   }
 
-  document
-    .getElementById('login-btn')
-    .addEventListener('click', () => submitAuth('AUTH_LOGIN'));
+  document.getElementById('auth-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitAuth('AUTH_LOGIN');
+  });
   document
     .getElementById('register-btn')
     .addEventListener('click', () => submitAuth('AUTH_REGISTER'));

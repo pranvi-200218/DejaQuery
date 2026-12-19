@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Flame,
@@ -28,6 +28,15 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
   const [editingCluster, setEditingCluster] = useState(null);
   const [collectingId, setCollectingId] = useState(null);
   const [actionError, setActionError] = useState('');
+  const collectTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (collectTimerRef.current) {
+        clearTimeout(collectTimerRef.current);
+      }
+    };
+  }, []);
 
   const sheetByCluster = useMemo(
     () =>
@@ -70,9 +79,16 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
     const targetClientId = editingCluster.clientId;
     setEditingCluster(null);
     setCollectingId(targetClientId);
-    setTimeout(async () => {
+    if (collectTimerRef.current) {
+      clearTimeout(collectTimerRef.current);
+    }
+    collectTimerRef.current = setTimeout(async () => {
       setCollectingId(null);
-      await onRefresh();
+      try {
+        await onRefresh();
+      } catch (err) {
+        setActionError(err.message || 'Failed to refresh topics');
+      }
     }, 650);
   }
 

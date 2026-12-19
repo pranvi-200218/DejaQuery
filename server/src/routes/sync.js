@@ -66,6 +66,7 @@ router.post('/', async (req, res) => {
               snoozeUntil: incoming.snoozeUntil
                 ? new Date(incoming.snoozeUntil)
                 : null,
+              deleted: Boolean(incoming.deleted),
               updatedAt: incomingUpdatedAt,
             },
           },
