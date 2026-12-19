@@ -10,6 +10,8 @@ import {
   Tag,
   AlertCircle,
   Search,
+  GitMerge,
+  Scissors,
 } from 'lucide-react';
 import { api } from '../api.js';
 import SheetEditorModal from './SheetEditorModal.jsx';
@@ -26,6 +28,8 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
   const [filter, setFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingCluster, setEditingCluster] = useState(null);
+  const [mergingClusterId, setMergingClusterId] = useState(null);
+  const [mergeTargetId, setMergeTargetId] = useState('');
   const [collectingId, setCollectingId] = useState(null);
   const [actionError, setActionError] = useState('');
   const collectTimerRef = useRef(null);
@@ -109,6 +113,32 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
       await onRefresh();
     } catch (err) {
       setActionError(err.message || 'Failed to ignore topic');
+    }
+  }
+
+  async function handleMerge(sourceId) {
+    if (!mergeTargetId) return;
+    setActionError('');
+    try {
+      await api.patchCluster(sourceId, {
+        action: 'merge',
+        targetClusterId: mergeTargetId,
+      });
+      setMergingClusterId(null);
+      setMergeTargetId('');
+      await onRefresh();
+    } catch (err) {
+      setActionError(err.message || 'Failed to merge topic');
+    }
+  }
+
+  async function handleSplit(cluster) {
+    setActionError('');
+    try {
+      await api.patchCluster(cluster._id, { action: 'split' });
+      await onRefresh();
+    } catch (err) {
+      setActionError(err.message || 'Failed to split topic');
     }
   }
 
@@ -279,7 +309,7 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
                     <button
                       type="button"
                       onClick={() => setEditingCluster(cluster)}
@@ -308,7 +338,70 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
                         </button>
                       </>
                     )}
+                    {clusters.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstOther = clusters.find(
+                            (c) => c._id !== cluster._id
+                          );
+                          setMergingClusterId(
+                            mergingClusterId === cluster._id ? null : cluster._id
+                          );
+                          setMergeTargetId(firstOther?._id || '');
+                        }}
+                        title="Merge into another topic"
+                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#E8EEE4] hover:bg-[#D7E2D2] text-[#2A3B34] text-xs font-medium cursor-pointer"
+                      >
+                        <GitMerge className="w-3.5 h-3.5" />
+                        <span>Merge</span>
+                      </button>
+                    )}
+                    {Array.isArray(cluster.tokens) &&
+                      cluster.tokens.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleSplit(cluster)}
+                          title="Split topic tokens"
+                          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#E8EEE4] hover:bg-[#D7E2D2] text-[#2A3B34] text-xs font-medium cursor-pointer"
+                        >
+                          <Scissors className="w-3.5 h-3.5" />
+                          <span>Split</span>
+                        </button>
+                      )}
                   </div>
+                  {mergingClusterId === cluster._id && (
+                    <div className="w-full pt-2 mt-2 border-t border-[#E6ECE2] flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-[#566860]">Merge into:</span>
+                      <select
+                        value={mergeTargetId}
+                        onChange={(e) => setMergeTargetId(e.target.value)}
+                        className="px-2.5 py-1 rounded-md border border-[#CCD6C8] bg-white text-xs text-[#1E2C26]"
+                      >
+                        {clusters
+                          .filter((c) => c._id !== cluster._id)
+                          .map((c) => (
+                            <option key={c._id} value={c._id}>
+                              {c.canonical} ({c.count}×)
+                            </option>
+                          ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => handleMerge(cluster._id)}
+                        className="px-2.5 py-1 rounded-md bg-[#3B5249] text-[#F4F6F0] text-xs font-semibold cursor-pointer"
+                      >
+                        Confirm merge
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMergingClusterId(null)}
+                        className="px-2 py-1 text-xs text-[#566860] hover:underline cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
                 </motion.div>
               );
             })}

@@ -115,14 +115,28 @@ async function refresh() {
 }
 
 pauseBtn.addEventListener('click', async () => {
-  await chrome.runtime.sendMessage({ type: 'TOGGLE_PAUSE' });
-  await refresh();
+  pauseBtn.disabled = true;
+  try {
+    await chrome.runtime.sendMessage({ type: 'TOGGLE_PAUSE' });
+    await refresh();
+  } catch {
+    statusMsgEl.textContent = 'Could not update tracking state.';
+  } finally {
+    pauseBtn.disabled = false;
+  }
 });
 
 deleteBtn.addEventListener('click', async () => {
-  await chrome.runtime.sendMessage({ type: 'DELETE_ALL_LOCAL' });
-  statusMsgEl.textContent = 'All local data cleared.';
-  await refresh();
+  deleteBtn.disabled = true;
+  try {
+    await chrome.runtime.sendMessage({ type: 'DELETE_ALL_LOCAL' });
+    statusMsgEl.textContent = 'All local data cleared.';
+    await refresh();
+  } catch {
+    statusMsgEl.textContent = 'Could not clear local data.';
+  } finally {
+    deleteBtn.disabled = false;
+  }
 });
 
 refresh();

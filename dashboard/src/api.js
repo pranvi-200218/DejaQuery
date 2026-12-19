@@ -12,6 +12,14 @@ export function setStoredToken(token) {
   }
 }
 
+function handleUnauthorized() {
+  setStoredToken(null);
+  window.dispatchEvent(new Event('dejaquery:unauthorized'));
+  const err = new Error('Session expired. Please log in again.');
+  err.status = 401;
+  return err;
+}
+
 async function request(path, options = {}) {
   const token = getStoredToken();
   const headers = {
@@ -33,10 +41,7 @@ async function request(path, options = {}) {
   }
 
   if (res.status === 401) {
-    setStoredToken(null);
-    const err = new Error('Session expired. Please log in again.');
-    err.status = 401;
-    throw err;
+    throw handleUnauthorized();
   }
 
   if (!res.ok) {
@@ -98,10 +103,7 @@ export const api = {
       );
     }
     if (res.status === 401) {
-      setStoredToken(null);
-      const err = new Error('Session expired. Please log in again.');
-      err.status = 401;
-      throw err;
+      throw handleUnauthorized();
     }
     if (!res.ok) throw new Error('ZIP export failed');
     return res.blob();

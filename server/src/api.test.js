@@ -324,4 +324,65 @@ describe('Sync, Clusters, Sheets, Stats, Export, and Me', () => {
       .send({ action: 'snooze', days: 7 });
     expect(badPatch.status).toBe(400);
   });
+
+  it('supports cluster merge (with soft-delete tombstone) and split', async () => {
+    const { body: auth } = await registerUser('mergesplit@example.com');
+    const token = auth.token;
+
+    await request(app)
+      .post('/sync')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        clusters: [
+          {
+            clientId: 'm1',
+            canonical: 'docker compose logs',
+            tokens: ['compose', 'docker', 'log'],
+            count: 4,
+            daysSeen: ['2026-12-01'],
+            updatedAt: Date.now(),
+          },
+          {
+            clientId: 'm2',
+            canonical: 'docker logs follow',
+            tokens: ['docker', 'follow', 'log'],
+            count: 2,
+            daysSeen: ['2026-12-02'],
+            updatedAt: Date.now(),
+          },
+        ],
+        sheets: [],
+      });
+
+    const listRes = await request(app)
+      .get('/clusters?sort=count')
+      .set('Authorization', `Bearer ${token}`);
+    const [primary, secondary] = listRes.body.clusters;
+
+    const mergeRes = await request(app)
+      .patch(`/clusters/${secondary._id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ action: 'merge', targetClusterId: primary._id });
+
+    expect(mergeRes.status).toBe(200);
+    expect(mergeRes.body.cluster.count).toBe(6);
+    expect(mergeRes.body.cluster.daysSeen).toEqual(['2026-12-01', '2026-12-02']);
+
+    const afterMerge = await request(app)
+      .get('/clusters?sort=count')
+      .set('Authorization', `Bearer ${token}`);
+    expect(afterMerge.body.clusters).toHaveLength(1);
+
+    const splitRes = await request(app)
+      .patch(`/clusters/${primary._id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ action: 'split' });
+    expect(splitRes.status).toBe(200);
+    expect(splitRes.body.splitCluster).toBeTruthy();
+
+    const afterSplit = await request(app)
+      .get('/clusters')
+      .set('Authorization', `Bearer ${token}`);
+    expect(afterSplit.body.clusters).toHaveLength(2);
+  });
 });

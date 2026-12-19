@@ -75,6 +75,15 @@ export default function App() {
     setStats(null);
   }
 
+  useEffect(() => {
+    function onUnauthorized() {
+      handleLogout();
+    }
+    window.addEventListener('dejaquery:unauthorized', onUnauthorized);
+    return () =>
+      window.removeEventListener('dejaquery:unauthorized', onUnauthorized);
+  }, []);
+
   if (checkingAuth) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F4F6F0] text-sm font-mono text-[#566860]">

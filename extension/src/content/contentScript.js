@@ -303,18 +303,26 @@ function injectNudgeToast(cluster) {
   });
 
   snoozeBtn.addEventListener('click', async () => {
-    await chrome.runtime.sendMessage({
-      type: 'SNOOZE_CLUSTER',
-      payload: { clusterClientId: cluster.clientId, days: 7 },
-    });
+    try {
+      await chrome.runtime.sendMessage({
+        type: 'SNOOZE_CLUSTER',
+        payload: { clusterClientId: cluster.clientId, days: 7 },
+      });
+    } catch {
+      // Ignore if extension context invalidated
+    }
     host.remove();
   });
 
   ignoreBtn.addEventListener('click', async () => {
-    await chrome.runtime.sendMessage({
-      type: 'IGNORE_CLUSTER',
-      payload: { clusterClientId: cluster.clientId },
-    });
+    try {
+      await chrome.runtime.sendMessage({
+        type: 'IGNORE_CLUSTER',
+        payload: { clusterClientId: cluster.clientId },
+      });
+    } catch {
+      // Ignore if extension context invalidated
+    }
     host.remove();
   });
 
