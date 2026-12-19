@@ -171,7 +171,6 @@ export default function TopRepeatsPage({ clusters, sheets, onRefresh }) {
           <span className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-[2px] bg-[#52796F] inline-block" /> Sheeted
           </span>
-          </div>
         </div>
       </div>
 

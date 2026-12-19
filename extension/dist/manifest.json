@@ -21,7 +21,7 @@
   "content_scripts": [
     {
       "js": [
-        "assets/contentScript.js-loader-CJWCjXy9.js"
+        "assets/contentScript.js-loader-CgjMU3mA.js"
       ],
       "matches": [
         "https://www.google.com/search*",
@@ -46,7 +46,7 @@
       ],
       "resources": [
         "assets/queryUtils-uDm5cv6h.js",
-        "assets/contentScript.js-DNzr-8aZ.js"
+        "assets/contentScript.js-DQfSFDJA.js"
       ],
       "use_dynamic_url": false
     }
